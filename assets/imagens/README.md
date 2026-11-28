@@ -4,7 +4,12 @@ Pasta destinada a sprites, fundos, icones e outros elementos visuais.
 
 ## Conteudo atual
 
-- `spritesheet.bmp`: spritesheet base do template.
+- `chefe.png`: sprite do "inimigo" chefe.
+- `texturas`: 
+              `1.png` ->  Textura da parede default.
+              `2.png` ->  Textura do terminal não finalizado.'
+              `3.png` ->  Textura do terminal finalizado corretamente.'
+              `4.png` ->  Textura do terminal finalizado não corretamente.'
 
 ## Recomendações
 
