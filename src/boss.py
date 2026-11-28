@@ -22,7 +22,7 @@ else:
 
 # Define se o boss pode ou nao ser spawnado
 def confirma_tempo(tempo, boss): 
-    if  tempo >= 30 and boss == False:
+    if  tempo >= 20 and boss == False:
         return True
     else: 
         return False

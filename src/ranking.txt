@@ -1,1 +1,3 @@
+Gustavo;68
+Igor;17
 Fernando;11

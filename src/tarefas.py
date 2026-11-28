@@ -9,6 +9,7 @@ PERGUNTAS = (
     {"id": "q03", "enunciado": "Qual palavra-chave define uma função em Python?", "resposta": "def"},
     {"id": "q04", "enunciado": "Qual função retorna a quantidade de elementos de uma lista?", "resposta": "len"},
     {"id": "q05", "enunciado": "Qual palavra-chave percorre os itens de uma sequência em Python?", "resposta": "for"},
+    {"id": "q06", "enunciado": "Complete o código: ___ i in range(len(lista)):", "resposta": "for"},
 )
 
 
