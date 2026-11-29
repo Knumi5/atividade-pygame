@@ -12,33 +12,31 @@ def sequencia():
 def test_roteiro_explica_a_historia_com_tres_cenas():
     from src.introducao import CENAS
     assert len(CENAS) == 3
-    texto = " ".join(c.titulo + " " + " ".join(c.textos) for c in CENAS).lower()
+    texto = " ".join(c.titulo + " " + " ".join(c.textos + c.mensagem) for c in CENAS).lower()
     assert "ia" in texto and "proibido" in texto and "manualmente" in texto
-    assert sum(c.duracao for c in CENAS) == 26
+    assert all(len(c.textos) == 2 for c in CENAS)
 
 
-def test_tempo_percorre_cenas_sem_perder_sobra():
+@pytest.mark.parametrize("segundos", [8, 26, 600])
+def test_tempo_nao_avanca_texto_ou_cena(segundos):
     intro = sequencia()
-    intro.atualizar(8)
-    assert intro.indice == 1 and intro.tempo_cena == pytest.approx(1)
-    intro.atualizar(18)
-    assert intro.finalizada and intro.progresso == 1
-    intro.atualizar(999)
-    assert intro.finalizada
+    intro.atualizar(segundos)
+    assert intro.indice == 0 and intro.indice_texto == 0
+    assert not intro.finalizada and intro.progresso == 0
 
 
-def test_delta_longo_termina_e_delta_negativo_nao_regride():
+def test_delta_longo_nao_termina_e_delta_negativo_nao_regride():
     intro = sequencia()
     intro.atualizar(-5)
     assert intro.indice == 0 and intro.tempo_cena == 0
     intro.atualizar(1000)
-    assert intro.finalizada
+    assert not intro.finalizada and intro.indice == 0
 
 
 @pytest.mark.parametrize("indice", [0, 1, 2])
 def test_pular_funciona_em_todas_as_cenas(indice):
     intro = sequencia()
-    for _ in range(indice):
+    for _ in range(sum(len(c.textos) for c in intro.cenas[:indice])):
         intro.avancar()
     intro.pular()
     assert intro.finalizada
@@ -46,12 +44,27 @@ def test_pular_funciona_em_todas_as_cenas(indice):
     assert intro.finalizada
 
 
-def test_avanco_manual_reinicia_apenas_tempo_da_proxima_cena():
+def test_cada_comando_avanca_so_um_texto_e_cena_muda_depois_do_ultimo():
     intro = sequencia()
     intro.atualizar(2)
     intro.avancar()
-    assert intro.indice == 1 and intro.tempo_cena == 0
+    assert intro.indice == 0 and intro.indice_texto == 1 and intro.tempo_cena == 2
+    intro.avancar()
+    assert intro.indice == 1 and intro.indice_texto == 0 and intro.tempo_cena == 0
     assert not intro.finalizada
+
+
+def test_progresso_depende_da_leitura_e_nao_do_tempo():
+    intro = sequencia()
+    intro.atualizar(600)
+    assert intro.progresso == 0
+    intro.avancar()
+    assert intro.progresso == pytest.approx(1 / 6)
+    intro.atualizar(600)
+    assert intro.progresso == pytest.approx(1 / 6)
+    for _ in range(5):
+        intro.avancar()
+    assert intro.finalizada and intro.progresso == 1
 
 
 def test_pular_preserva_o_quadro_atual_para_fade_sem_trocar_a_arte():
@@ -110,16 +123,16 @@ def test_avancar_consumido_sem_acao_de_gameplay(game, key, monkeypatch):
     monkeypatch.setattr(game.player, "interagir_tarefa", lambda: pytest.fail("Evento vazou"))
     pg.event.post(tecla(key))
     game.check_events()
-    assert game.introducao.indice == 1 and game.estado == "introducao"
+    assert game.introducao.indice == 0 and game.introducao.indice_texto == 1 and game.estado == "introducao"
     pg.event.post(tecla(key, repeat=True))
     game.check_events()
-    assert game.introducao.indice == 1
+    assert game.introducao.indice_texto == 1
 
 
 @pytest.mark.parametrize("indice", [0, 1, 2])
 def test_esc_pula_sem_fechar_a_janela(game, indice, monkeypatch):
     abrir(game)
-    for _ in range(indice):
+    for _ in range(sum(len(c.textos) for c in game.introducao.cenas[:indice])):
         game.introducao.avancar()
     monkeypatch.setattr(game, "sair", lambda: pytest.fail("ESC não deve sair na intro"))
     pg.event.post(tecla(pg.K_ESCAPE))
@@ -136,15 +149,20 @@ def test_abertura_nao_atualiza_jogador_chefe_ou_relogios(game, monkeypatch):
     antes = (game.player.pos, game.tempo_restante, game.tempo_boss, game.chances, game.pontos)
     monkeypatch.setattr(game.player, "update", lambda: pytest.fail("Movimento na intro"))
     monkeypatch.setattr(game, "atualizar_boss", lambda _: pytest.fail("Chefe na intro"))
-    quadro(game, 15)
+    quadro(game, 600)
+    assert game.estado == "introducao" and game.introducao.indice == 0
     assert antes == (game.player.pos, game.tempo_restante, game.tempo_boss, game.chances, game.pontos)
 
 
-def test_fim_natural_e_pulo_entram_pela_mesma_transicao(game, monkeypatch):
+def test_so_ultimo_comando_inicia_transicao_uma_vez(game, monkeypatch):
     calls = []
     abrir(game)
     monkeypatch.setattr(game.audio, "iniciar_partida", lambda **kw: calls.append(kw))
-    quadro(game, 26)
+    quadro(game, 600)
+    assert game.estado == "introducao" and calls == []
+    for _ in range(6):
+        pg.event.post(tecla(pg.K_RETURN))
+        game.check_events()
     assert game.estado == "transicao_abertura" and calls == []
     quadro(game, .6)
     assert game.estado == "jogando" and len(calls) == 1
@@ -157,10 +175,29 @@ def test_botao_avancar_e_pular_recebem_click(game):
     renderer = game.renderizador_introducao
     pg.event.post(pg.event.Event(pg.MOUSEBUTTONDOWN, button=1, pos=renderer.botao_avancar.center))
     game.check_events()
-    assert game.introducao.indice == 1
+    assert game.introducao.indice == 0 and game.introducao.indice_texto == 1
     pg.event.post(pg.event.Event(pg.MOUSEBUTTONDOWN, button=1, pos=renderer.botao_pular.center))
     game.check_events()
     assert game.estado == "transicao_abertura"
+
+
+@pytest.mark.parametrize("indice", [0, 1, 2])
+@pytest.mark.parametrize("pos", [(100, 300), (450, 350), (700, 735)])
+def test_clique_em_arte_email_ou_dialogo_avanca_um_trecho(game, indice, pos):
+    abrir(game)
+    for _ in range(sum(len(c.textos) for c in game.introducao.cenas[:indice])):
+        game.introducao.avancar()
+    pg.event.post(pg.event.Event(pg.MOUSEBUTTONDOWN, button=1, pos=pos))
+    game.check_events()
+    assert game.introducao.indice == indice and game.introducao.indice_texto == 1
+
+
+def test_outros_botoes_do_mouse_nao_avancam_leitura(game):
+    abrir(game)
+    for button in (2, 3):
+        pg.event.post(pg.event.Event(pg.MOUSEBUTTONDOWN, button=button, pos=(500, 500)))
+    game.check_events()
+    assert game.introducao.indice == 0 and game.introducao.indice_texto == 0
 
 
 def test_fila_de_skip_e_interacao_nao_abre_tarefa(game, monkeypatch):
@@ -192,7 +229,7 @@ def test_arte_e_textos_cabem_e_recursos_nao_recarregam(game, monkeypatch, tamanh
     surface = pg.Surface(tamanho)
     renderer = RenderizadorIntroducao(surface)
     intro = Introducao()
-    for _ in range(3):
+    for _ in range(6):
         renderer.draw(intro)
         assert surface.get_rect().contains(renderer.botao_pular)
         assert surface.get_rect().contains(renderer.botao_avancar)
