@@ -85,7 +85,7 @@ class Tela_inicial:
                 self.aviso = "Digite um nome para jogar"
                 return
             self.game.nome_jogador = limpar_nome(self.nome)
-            self.game.iniciar_jogo()
+            self.game.iniciar_introducao()
         elif opcao_atual == "Sair do jogo":
             self.game.sair()
         elif opcao_atual == "Guia":                  # NOVO
@@ -163,5 +163,3 @@ class Tela_inicial:
             (130, 145, 165),
         )
         tela.blit(rodape, rodape.get_rect(center=(largura // 2, altura - 36)))
-
-   

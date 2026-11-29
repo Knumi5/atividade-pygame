@@ -45,11 +45,12 @@ class Introducao:
             raise ValueError("A introdução exige cenas com duração positiva.")
         self.indice = 0
         self.tempo_cena = 0.0
+        self._finalizada = False
         self._duracao_total = sum(c.duracao for c in self.cenas)
 
     @property
     def finalizada(self):
-        return self.indice >= len(self.cenas)
+        return self._finalizada
 
     @property
     def cena(self):
@@ -74,9 +75,13 @@ class Introducao:
 
     def avancar(self):
         if not self.finalizada:
-            self.indice += 1
-            self.tempo_cena = 0.0
+            if self.indice + 1 < len(self.cenas):
+                self.indice += 1
+                self.tempo_cena = 0.0
+            else:
+                self._finalizada = True
+                self.tempo_cena = min(self.tempo_cena, self.cena.duracao)
 
     def pular(self):
-        self.indice = len(self.cenas)
-        self.tempo_cena = 0.0
+        # Conserva a cena e a posição visual durante o fade de saída.
+        self._finalizada = True

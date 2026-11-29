@@ -17,6 +17,8 @@ if __package__:
     from .raycasting import RayCasting
     from .tela_ranking import Tela_Ranking
     from .audio import AudioManager
+    from .introducao import Introducao
+    from .renderizador_introducao import RenderizadorIntroducao
     from .tarefas import LIMITE_RESPOSTA, distribuir_perguntas, normalizar_resposta, validar_resposta
 else:
     from boss import confirma_tempo, spawn_boss, dano_boss, locomoção_boss, linha_livre
@@ -32,6 +34,8 @@ else:
     from raycasting import RayCasting
     from tela_ranking import Tela_Ranking
     from audio import AudioManager
+    from introducao import Introducao
+    from renderizador_introducao import RenderizadorIntroducao
     from tarefas import LIMITE_RESPOSTA, distribuir_perguntas, normalizar_resposta, validar_resposta
 
 
@@ -55,7 +59,7 @@ class Game:
         self.screen = pg.display.set_mode(RES)
         self.clock = pg.time.Clock()
         self.delta_time = 1
-        self.estado = "menu"  # Pode ser "menu", "guia", "jogando" ou "game_over"
+        self.estado = "menu"  # Menu, introdução/transição, guia, ranking, gameplay ou derrota.
         self.tela_inicial = Tela_inicial(self)
         self.fonte_hud = pg.font.SysFont('arial', 24, bold=True)
         self.fonte_hud_menor = pg.font.SysFont('arial', 19, bold=True)
@@ -81,6 +85,10 @@ class Game:
         self.boss = None
         self.tempo_cumprimento_boss = 0.0
         self.mostrar_minimapa = True
+        self.introducao = None
+        self.renderizador_introducao = None
+        self.tempo_transicao_abertura = 0.0
+        self._mapa_abertura = "aleatorio"
 
 
     def new_game(self, nome_mapa="aleatorio"):
@@ -231,16 +239,66 @@ class Game:
             return self.criar_boss()
         return False
 
-    def iniciar_jogo(self, nome_mapa="aleatorio"):
-        """Inicia uma partida a partir do menu e ativa o controle de câmera pelo mouse.
+    def iniciar_introducao(self, nome_mapa="aleatorio"):
+        """Abre a história com recursos em cache e sem iniciar os cronômetros."""
+        self.introducao = Introducao()
+        self._mapa_abertura = nome_mapa
+        self.painel_pergunta = None
+        self.tempo_transicao_abertura = 0.0
+        self.audio.iniciar_introducao()
+        if self.renderizador_introducao is None:
+            self.renderizador_introducao = RenderizadorIntroducao(self.screen)
+        self.estado = "introducao"
+        self.delta_time = 0
+        pg.event.set_grab(False)
+        pg.mouse.set_visible(True)
+
+    def _preparar_gameplay(self):
+        """Inicia uma única saída visual/sonora antes de preparar a partida."""
+        if self.estado != "introducao":
+            return
+        self.estado = "transicao_abertura"
+        self.tempo_transicao_abertura = DURACAO_TRANSICAO_ABERTURA_MS / 1000
+        self.audio.preparar_transicao(DURACAO_TRANSICAO_ABERTURA_MS)
+
+    def pular_introducao(self):
+        if self.estado == "introducao":
+            self.introducao.pular()
+            self._preparar_gameplay()
+
+    def tratar_evento_introducao(self, evento):
+        """Consome avanço/skip; eventos nunca seguem para tarefas ou movimento."""
+        if self.estado != "introducao":
+            return
+        avancar = False
+        if evento.type == pg.KEYDOWN and not getattr(evento, "repeat", False):
+            if evento.key == pg.K_ESCAPE:
+                self.pular_introducao()
+                return
+            avancar = evento.key in (pg.K_RETURN, pg.K_KP_ENTER, pg.K_SPACE)
+        elif evento.type == pg.MOUSEBUTTONDOWN and evento.button == 1:
+            if self.renderizador_introducao.botao_pular.collidepoint(evento.pos):
+                self.pular_introducao()
+                return
+            avancar = self.renderizador_introducao.botao_avancar.collidepoint(evento.pos)
+        if avancar:
+            self.introducao.avancar()
+            if self.introducao.finalizada:
+                self._preparar_gameplay()
+
+    def iniciar_jogo(self, nome_mapa="aleatorio", *, fade_audio_ms=0):
+        """Inicializa a gameplay após a abertura ou em chamadas diretas de teste.
 
         Parâmetros:
             nome_mapa (str, opcional): Identificador do layout inicial ou `"aleatorio"`.
         """
         self.new_game(nome_mapa)
-        self.estado = "jogando"
         self.jumpscare_restante = 0.0
-        self.audio.iniciar_partida()
+        self.introducao = None
+        self.tempo_transicao_abertura = 0.0
+        self.audio.iniciar_partida(fade_ms=fade_audio_ms)
+        self.estado = "jogando"
+        self.delta_time = 0
         pg.mouse.set_visible(False)
         pg.event.set_grab(True)
         pg.mouse.set_pos([HALF_WIDTH, HALF_HEIGHT])
@@ -399,9 +457,19 @@ class Game:
         Parâmetros:
             Nenhum.
         """
-        if self.estado == "game_over":
+        titulo_janela = f'Try // Except | FPS: {self.clock.get_fps():.1f}'
+        segundos = self.delta_time / 1000.0
+        if self.estado == "introducao":
+            self.introducao.atualizar(segundos)
+            if self.introducao.finalizada:
+                self._preparar_gameplay()
+        elif self.estado == "transicao_abertura":
+            self.tempo_transicao_abertura = max(0.0, self.tempo_transicao_abertura - segundos)
+            if self.tempo_transicao_abertura <= 1e-9:
+                self.iniciar_jogo(self._mapa_abertura, fade_audio_ms=DURACAO_FADE_GAMEPLAY_MS)
+        elif self.estado == "game_over":
             self.jumpscare_restante = max(0.0, self.jumpscare_restante - self.delta_time / 1000.0)
-        if self.estado == "jogando" and not self.em_tarefa:
+        elif self.estado == "jogando" and not self.em_tarefa:
             self.player.update()
             self.raycasting.update()
             self.tempo_restante = max(0.0, self.tempo_restante - self.delta_time / 1000.0)
@@ -418,8 +486,6 @@ class Game:
                 f'Rodada {self.rodada} ({self.map.nome_exibicao}) '
                 f'| FPS: {self.clock.get_fps():.1f}'
             )
-        else:
-            titulo_janela = f'Try // Except | FPS: {self.clock.get_fps():.1f}'
         self.delta_time = self.clock.tick(FPS)
         pg.display.set_caption(titulo_janela)
 
@@ -770,6 +836,12 @@ class Game:
         """
         if self.estado == "menu":
             self.tela_inicial.draw()
+        elif self.estado in ("introducao", "transicao_abertura"):
+            status_audio = ("indisponível" if not self.audio.disponivel else
+                            "mudo" if self.audio.mudo else f"{round(self.audio.volume * 100)}%")
+            transicao = (1 - self.tempo_transicao_abertura / (DURACAO_TRANSICAO_ABERTURA_MS / 1000)
+                         if self.estado == "transicao_abertura" else 0.0)
+            self.renderizador_introducao.draw(self.introducao, self.nome_jogador, status_audio, transicao)
         elif self.estado == 'game_over':
             self.desenhar_game_over()
             if self.jumpscare_restante > 0:
@@ -796,9 +868,11 @@ class Game:
                 self.audio.alternar_mudo()
             elif self.em_tarefa:
                 self.tratar_evento_pergunta(event)
-            elif (event.type == pg.KEYDOWN and self.estado == "jogando"
+            elif (event.type == pg.KEYDOWN and self.estado in ("jogando", "introducao", "transicao_abertura")
                   and event.key in (pg.K_MINUS, pg.K_KP_MINUS, pg.K_PLUS, pg.K_EQUALS, pg.K_KP_PLUS)):
                 self.audio.ajustar_volume(-0.05 if event.key in (pg.K_MINUS, pg.K_KP_MINUS) else 0.05)
+            elif self.estado in ("introducao", "transicao_abertura"):
+                self.tratar_evento_introducao(event)
             elif event.type == pg.KEYDOWN and event.key == pg.K_ESCAPE:
                 if self.estado == "ranking":
                     self.tela_ranking.tratar_evento(event)

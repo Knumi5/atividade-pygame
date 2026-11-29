@@ -296,7 +296,7 @@ def test_menu_preserva_entrada_de_nome_de_fernando(game):
     assert not tela.digitando
     assert tela.nome == "Ricardo"
     tecla(game, pg.K_RETURN)
-    assert game.estado == "jogando"
+    assert game.estado == "introducao"
     assert game.nome_jogador == "Ricardo"
 
 

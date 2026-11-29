@@ -56,6 +56,25 @@ def test_avanco_manual_reinicia_apenas_tempo_da_proxima_cena():
     assert not intro.finalizada
 
 
+def test_pular_preserva_o_quadro_atual_para_fade_sem_trocar_a_arte():
+    intro = sequencia()
+    intro.atualizar(2)
+    cena, tempo = intro.cena, intro.tempo_cena
+    intro.pular()
+    assert intro.finalizada and intro.cena is cena and intro.tempo_cena == tempo
+
+
+def test_nova_abertura_reinicia_a_historia_e_pode_ser_pulada_novamente(game):
+    abrir(game)
+    game.pular_introducao()
+    quadro(game, .6)
+    abrir(game)
+    assert game.introducao.indice == 0 and not game.introducao.finalizada
+    game.pular_introducao()
+    quadro(game, .6)
+    assert game.estado == "jogando"
+
+
 def abrir(game):
     game.iniciar_introducao("layout_1")
     pg.event.clear()
