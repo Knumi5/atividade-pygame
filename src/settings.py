@@ -28,6 +28,7 @@ TECLA_CUMPRIMENTO_BOSS = ord("f")
 ALCANCE_CUMPRIMENTO_BOSS = 1.8
 PRAZO_CUMPRIMENTO_BOSS = 5.0
 PENALIDADE_BOSS = 1
+INTERVALO_BOSS = 20.0      # Valor atual definido pela equipe na main
 VELOCIDADE_BOSS = 1.4        # Células por segundo
 RAIO_BOSS = 0.18
 DISTANCIA_PARADA_BOSS = 0.85
@@ -72,3 +73,9 @@ HALF_TEXTURE_SIZE = TEXTURE_SIZE // 2
 
 # Escala do minimapa exibido no canto inferior direito
 TAMANHO_CELULA_MINIMAPA = 16
+
+# Abertura narrativa e transição de áudio (milissegundos).
+PASTA_ABERTURA = BASE_DIR / "assets" / "imagens" / "abertura"
+CAMINHO_ABERTURA = BASE_DIR / "assets" / "sons" / "wakeup.mp3"
+DURACAO_TRANSICAO_ABERTURA_MS = 600
+DURACAO_FADE_GAMEPLAY_MS = 600

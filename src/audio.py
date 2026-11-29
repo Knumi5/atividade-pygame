@@ -2,9 +2,9 @@
 import pygame as pg
 
 if __package__:
-    from .settings import CAMINHO_TRILHA, CAMINHO_SUSTO, VOLUME_INICIAL
+    from .settings import CAMINHO_TRILHA, CAMINHO_SUSTO, CAMINHO_ABERTURA, VOLUME_INICIAL
 else:
-    from settings import CAMINHO_TRILHA, CAMINHO_SUSTO, VOLUME_INICIAL
+    from settings import CAMINHO_TRILHA, CAMINHO_SUSTO, CAMINHO_ABERTURA, VOLUME_INICIAL
 
 
 class AudioManager:
@@ -16,10 +16,13 @@ class AudioManager:
         self.susto_tocado = False
         self.susto = None
         self.erro = ""
+        self.faixa_atual = None
+        self._transicao_pendente = False
         try:
             if not self.mixer.get_init():
                 self.mixer.init()
             self.mixer.music.load(str(CAMINHO_TRILHA))
+            self.faixa_atual = CAMINHO_TRILHA
             self.susto = self.mixer.Sound(str(CAMINHO_SUSTO))
             self.disponivel = True
             self._aplicar_volume()
@@ -40,13 +43,61 @@ class AudioManager:
         self.mudo = not self.mudo
         self._aplicar_volume()
 
-    def iniciar_partida(self):
-        self.susto_tocado = False
-        self.iniciar_trilha()
+    def _carregar_musica(self, caminho):
+        """Troca o único stream e restaura o volume que load pode redefinir."""
+        try:
+            self.mixer.music.stop()
+            self.mixer.music.load(str(caminho))
+            self.faixa_atual = caminho
+            self._aplicar_volume()
+            return True
+        except (pg.error, OSError) as exc:
+            self.erro = str(exc)
+            self.faixa_atual = None
+            return False
 
-    def iniciar_trilha(self):
-        if self.disponivel and not self.mixer.music.get_busy():
-            self.mixer.music.play(-1)
+    def _tocar_musica(self, repeticoes, fade_ms=0):
+        try:
+            if fade_ms:
+                self.mixer.music.play(repeticoes, fade_ms=fade_ms)
+            else:
+                self.mixer.music.play(repeticoes)
+            return True
+        except (pg.error, OSError) as exc:
+            self.erro = str(exc)
+            return False
+
+    def iniciar_introducao(self):
+        """Toca wakeup uma vez por abertura; falhar aqui não desativa a trilha."""
+        self._transicao_pendente = False
+        if not self.disponivel or not self._carregar_musica(CAMINHO_ABERTURA):
+            return False
+        return self._tocar_musica(0)
+
+    def preparar_transicao(self, duracao_ms):
+        """Agenda o fade-out; o relógio do Game cuida da espera sem bloquear."""
+        if self.disponivel:
+            self._transicao_pendente = True
+            try:
+                self.mixer.music.fadeout(duracao_ms)
+            except pg.error as exc:
+                self.erro = str(exc)
+
+    def iniciar_partida(self, fade_ms=0):
+        self.susto_tocado = False
+        if self._transicao_pendente:
+            self.mixer.music.stop()
+            self._transicao_pendente = False
+        return self.iniciar_trilha(fade_ms=fade_ms)
+
+    def iniciar_trilha(self, fade_ms=0):
+        if not self.disponivel:
+            return False
+        if self.faixa_atual != CAMINHO_TRILHA and not self._carregar_musica(CAMINHO_TRILHA):
+            return False
+        if not self.mixer.music.get_busy():
+            return self._tocar_musica(-1, fade_ms=fade_ms)
+        return True
 
     def tocar_susto(self):
         if self.susto_tocado:

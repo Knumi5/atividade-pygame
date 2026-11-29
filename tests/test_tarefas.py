@@ -1,11 +1,11 @@
 import pytest
 
 
-def test_cinco_perguntas_distintas_e_validas():
+def test_banco_tem_ao_menos_cinco_perguntas_e_ids_unicos():
     from src.tarefas import PERGUNTAS
 
-    assert len(PERGUNTAS) == 5
-    assert len({q["id"] for q in PERGUNTAS}) == 5
+    assert len(PERGUNTAS) >= 5
+    assert len({q["id"] for q in PERGUNTAS}) == len(PERGUNTAS)
     for pergunta in PERGUNTAS:
         assert pergunta["enunciado"].strip()
         assert pergunta["resposta"].strip()

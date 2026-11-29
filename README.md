@@ -25,6 +25,10 @@ python main.py
 ```
 
 No menu, use as setas ou W/S e Enter. Preencha o nome antes de escolher Jogar.
+Jogar abre o prólogo ilustrado: despertar, e-mail proibindo IA e chegada ao
+escritório. Ele dura 26 s e pode ser avançado ou pulado em qualquer cena.
+O MP3 `wakeup.mp3` toca na abertura; na saída há 600 ms de fade-out e a
+trilha atual do escritório começa com fade-in antes de ativar a gameplay.
 A janela tem 1600 × 900 pixels. Se não houver dispositivo de áudio, o jogo
 continua e a HUD informa que o som está indisponível.
 
@@ -38,11 +42,11 @@ continua e a HUD informa que o som está indisponível.
 - Ao resolver os terminais restantes com chances, a próxima rodada começa em
   outro layout. O tempo começa em 45 s e diminui 3 s por rodada, até 15 s.
 - Tempo esgotado desconta 1 chance e reinicia a tentativa em outro layout.
-- Após 30 s de exploração ativa, o chefe aparece ao lado do jogador e o segue
+- Após 20 s de exploração ativa, o chefe aparece ao lado do jogador e o segue
   por chão livre. Pressione F em até 5 s, a no máximo 1,8 célula e sem parede
   entre vocês. Falhar tira 1 chance, preservando mapa, tarefas e tempo da rodada.
 - Durante perguntas, jogador, chefe e cronômetros ficam pausados. Depois de
-  resolver o encontro, começa uma nova espera de 30 s para o chefe.
+  resolver o encontro, começa uma nova espera de 20 s para o chefe.
 - Zero chances encerra a partida: um susto visual/sonoro de 1,2 s antecede o
   resumo. A melhor pontuação é salva e pode ser consultada no menu de ranking.
 
@@ -54,6 +58,9 @@ integração e precisa ser considerado pela equipe ao avaliar a classificação.
 
 | Contexto | Comando | Ação |
 | --- | --- | --- |
+| Introdução | Enter / Espaço / Avançar | Próxima cena |
+| Introdução | ESC / Pular introdução | Ir para a gameplay após transição curta |
+| Introdução, transição e exploração | - / + | Ajustar volume em 5 pontos percentuais |
 | Exploração | W / A / S / D | Mover |
 | Exploração | Mouse / setas esquerda e direita | Girar a câmera |
 | Exploração | E / Mouse 1 | Abrir terminal próximo |
@@ -74,7 +81,7 @@ python -m pytest -q
 ```
 
 A suíte usa vídeo/áudio SDL dummy e arquivos temporários para não alterar os
-recordes reais. Resultado da finalização de 28/11/2026: **186 testes aprovados**.
+recordes reais. Resultado da integração da abertura em 29/11/2026: **219 testes aprovados**.
 O carregamento de sons é exercitado, mas a audição e os controles físicos devem
 ser conferidos no computador da apresentação.
 
@@ -84,7 +91,9 @@ ser conferidos no computador da apresentação.
 - `src/boss.py`: aparição, caminho, colisão e visibilidade do encontro.
 - `src/object_renderer.py`: texturas, sprite, oclusão e sobreposição do susto.
 - `src/tarefas.py`, `src/map.py`, `src/player.py`: perguntas, terminais e jogador.
-- `src/audio.py`: trilha, efeito, mudo e volume.
+- `src/audio.py`: abertura, trilha, efeito, mudo, volume e fades.
+- `src/introducao.py` e `src/renderizador_introducao.py`: roteiro/relógio e cenas/controles.
+- [Roteiro visual e aceite da abertura](docs/ABERTURA_REQUISITOS.md).
 - `src/dados.py`, `src/ranking.py`: recorde em `data/recorde.txt` e ranking em
   `src/ranking.txt`, conforme os caminhos existentes da equipe.
 - [Critérios de quinta/sexta](docs/aceite_quinta_sexta.md) e

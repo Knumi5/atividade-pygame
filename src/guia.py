@@ -1,10 +1,16 @@
 import pygame as pg
 
+if __package__:
+    from .settings import INTERVALO_BOSS
+else:
+    from settings import INTERVALO_BOSS
+
 class Guia_jogo:
     '''Exibe o guia do jogo (comandos e objetivos) com rolagem de texto'''
 
     CONTEUDO = [
         ("titulo", "Objetivo:"),
+        ("texto", "A história começa quando a empresa proíbe o uso de IA. Use Enter/Espaço ou Avançar para passar as cenas; ESC ou Pular introdução inicia o jogo após a transição."),
         ("comando", "W", "andar para frente"),
         ("comando", "S", "andar para trás"),
         ("comando", "D", "andar para a direita"),
@@ -19,9 +25,9 @@ class Guia_jogo:
         "para olhar ao redor."),
         ("texto", "Ao chegar perto de uma tarefa, aperte Mouse 1 ou E para interagir com ela."),
         
-        ("texto", "O chefe aparece após 30 segundos de jogo ativo. Aproxime-se e pressione F para cumprimentá-lo."),
+        ("texto", f"O chefe aparece após {INTERVALO_BOSS:g} segundos de jogo ativo. Aproxime-se e pressione F para cumprimentá-lo."),
         ("texto", "Você tem 5 segundos para cumprir a exigência, a até 1,8 célula de distância. Se não cumprir, perde uma chance, sem reiniciar a rodada."),
-        ("texto", "Durante uma pergunta, o chefe, jogador e cronômetros ficam pausados. Depois do encontro, uma nova espera de 30 segundos começa."),
+        ("texto", f"Durante uma pergunta, o chefe, jogador e cronômetros ficam pausados. Depois do encontro, uma nova espera de {INTERVALO_BOSS:g} segundos começa."),
         ("texto", "Use ENTER para confirmar a resposta, Backspace para apagar e ESC para cancelar. Acerto soma 1 ponto; erro desconta 1 chance."),
         ("texto", "A derrota apresenta um susto visual e sonoro curto antes do resumo. F10 também silencia esse efeito.")]
 

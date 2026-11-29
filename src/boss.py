@@ -14,15 +14,15 @@ import math
 from collections import deque
 
 if __package__:
-    from .settings import VELOCIDADE_BOSS, RAIO_BOSS, DISTANCIA_PARADA_BOSS
+    from .settings import VELOCIDADE_BOSS, RAIO_BOSS, DISTANCIA_PARADA_BOSS, INTERVALO_BOSS
 else:
-    from settings import VELOCIDADE_BOSS, RAIO_BOSS, DISTANCIA_PARADA_BOSS
+    from settings import VELOCIDADE_BOSS, RAIO_BOSS, DISTANCIA_PARADA_BOSS, INTERVALO_BOSS
 
 
 
 # Define se o boss pode ou nao ser spawnado
 def confirma_tempo(tempo, boss): 
-    if  tempo >= 20 and boss == False:
+    if  tempo >= INTERVALO_BOSS and boss == False:
         return True
     else: 
         return False

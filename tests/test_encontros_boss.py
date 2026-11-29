@@ -11,6 +11,8 @@ import pytest
 from src import jogo, ranking, settings
 from src.map import MAPAS
 
+INTERVALO = settings.INTERVALO_BOSS
+
 
 class RelogioControlado:
     def tick(self, _fps):
@@ -41,7 +43,7 @@ def avancar(game, segundos):
 
 
 def aparecer(game):
-    avancar(game, 30.0)
+    avancar(game, INTERVALO)
     assert game.boss_ativo is True
     return game.boss
 
@@ -51,8 +53,8 @@ def pressionar(game, tecla=pg.K_f):
     game.check_events()
 
 
-@pytest.mark.parametrize("segundos", [0.0, 15.0, 29.9])
-def test_antes_30_segundos_nao_cria(encontro, segundos):
+@pytest.mark.parametrize("segundos", [0.0, INTERVALO / 2, (INTERVALO - 0.1)])
+def test_antes_do_intervalo_nao_cria(encontro, segundos):
     avancar(encontro, segundos)
     assert encontro.boss is None
     assert encontro.boss_ativo is False
@@ -65,12 +67,12 @@ def test_update_consulta_regra_de_autorizacao(encontro, monkeypatch):
         consultas.append((tempo, ativo))
         return original(tempo, ativo)
     monkeypatch.setattr(jogo, "confirma_tempo", consultar)
-    avancar(encontro, 29.9)
-    assert consultas == [(pytest.approx(29.9), False)]
+    avancar(encontro, (INTERVALO - 0.1))
+    assert consultas == [(pytest.approx((INTERVALO - 0.1)), False)]
 
 
-@pytest.mark.parametrize("intervalos", [(30.0,), (30.1,), (29.9, 0.1), (29.99, 0.02)])
-def test_atingir_ou_ultrapassar_30_cria(encontro, intervalos):
+@pytest.mark.parametrize("intervalos", [(INTERVALO,), ((INTERVALO + 0.1),), ((INTERVALO - 0.1), 0.1), ((INTERVALO - 0.01), 0.02)])
+def test_atingir_ou_ultrapassar_intervalo_cria(encontro, intervalos):
     for segundos in intervalos:
         avancar(encontro, segundos)
     assert encontro.boss_ativo is True
@@ -100,7 +102,7 @@ def test_sem_espaco_tenta_novamente_sem_ativar(encontro):
     px, py = encontro.player.map_pos
     for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
         encontro.map.world_map[(px + dx, py + dy)] = 1
-    avancar(encontro, 30.0)
+    avancar(encontro, INTERVALO)
     assert encontro.boss is None
     assert encontro.boss_ativo is False
     assert encontro.aviso_chefe == ""
@@ -112,18 +114,18 @@ def test_sem_espaco_tenta_novamente_sem_ativar(encontro):
 @pytest.mark.parametrize("estado", ["menu", "guia", "game_over"])
 def test_fora_da_partida_nao_conta_nem_cria(encontro, estado):
     encontro.estado = estado
-    encontro.tempo_boss = 29.9
+    encontro.tempo_boss = (INTERVALO - 0.1)
     avancar(encontro, 2.0)
-    assert encontro.tempo_boss == 29.9
+    assert encontro.tempo_boss == (INTERVALO - 0.1)
     assert encontro.boss is None
 
 
 def test_pergunta_pausa_espera_e_retorno_nao_acumula_punicao(encontro):
-    encontro.tempo_boss = 29.9
+    encontro.tempo_boss = (INTERVALO - 0.1)
     encontro.painel_pergunta = {"pergunta": "teste"}
     rodada = encontro.tempo_restante
     avancar(encontro, 60.0)
-    assert encontro.tempo_boss == 29.9
+    assert encontro.tempo_boss == (INTERVALO - 0.1)
     assert encontro.tempo_restante == rodada
     assert encontro.boss is None
     encontro.painel_pergunta = None
@@ -211,7 +213,7 @@ def test_encerrar_rearma_espera_completa(encontro):
     aparecer(encontro)
     assert encontro.cumprimentar_boss() is True
     assert encontro.tempo_boss == 0.0
-    avancar(encontro, 29.9)
+    avancar(encontro, (INTERVALO - 0.1))
     assert encontro.boss is None
     avancar(encontro, 0.1)
     assert encontro.boss_ativo is True
@@ -220,8 +222,8 @@ def test_encerrar_rearma_espera_completa(encontro):
 def test_prazo_comeca_na_criacao_e_tem_contador_proprio(encontro):
     aparecer(encontro)
     assert encontro.tempo_cumprimento_boss == 5.0
-    assert encontro.tempo_boss == 30.0
-    assert encontro.tempo_restante == 970.0
+    assert encontro.tempo_boss == INTERVALO
+    assert encontro.tempo_restante == (1000.0 - INTERVALO)
 
 
 def test_prazo_decrementa_sem_mudar_contador_de_espera(encontro):
@@ -238,7 +240,7 @@ def test_prazo_so_comeca_quando_ha_posicao_valida(encontro):
     px, py = encontro.player.map_pos
     for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
         encontro.map.world_map[(px + dx, py + dy)] = 1
-    avancar(encontro, 30.0)
+    avancar(encontro, INTERVALO)
     assert encontro.boss is None
     assert encontro.tempo_cumprimento_boss == 0.0
 
@@ -341,9 +343,9 @@ def test_timeout_da_rodada_nao_duplica_penalidade_do_chefe(encontro):
 
 
 def test_espera_acumula_entre_rodadas_curta(encontro):
-    avancar(encontro, 20.0)
+    avancar(encontro, INTERVALO / 2)
     encontro.iniciar_rodada("layout_2")
-    avancar(encontro, 10.0)
+    avancar(encontro, INTERVALO / 2)
     assert encontro.boss_ativo is True
 
 
@@ -353,14 +355,14 @@ def test_ciclo_completo_eventos_hud_e_game_over(encontro):
     pressionar(encontro)
     assert encontro.boss is None
     encontro.draw()
-    avancar(encontro, 30.0)
+    avancar(encontro, INTERVALO)
     assert encontro.boss_ativo is True
     encontro.chances = 2
     avancar(encontro, 5.0)
     assert encontro.estado == "jogando"
     assert encontro.chances == 1
     encontro.draw()
-    avancar(encontro, 30.0)
+    avancar(encontro, INTERVALO)
     avancar(encontro, 5.0)
     assert encontro.estado == "game_over"
     assert encontro.chances == 0
