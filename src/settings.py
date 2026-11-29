@@ -69,3 +69,6 @@ CAMINHO_SUSTO = BASE_DIR / "assets" / "sons" / "chefe_susto.wav"
 # Dimensões padrão das texturas de parede (em pixels)
 TEXTURE_SIZE = 256
 HALF_TEXTURE_SIZE = TEXTURE_SIZE // 2
+
+# Escala do minimapa exibido no canto inferior direito
+TAMANHO_CELULA_MINIMAPA = 16

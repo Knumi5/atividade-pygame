@@ -109,10 +109,14 @@ class Guia_jogo:
     def draw(self):
         tela = self.game.screen
         largura, altura = tela.get_size()
-        tela.fill("black")
+        tela.fill((12, 16, 24))
 
-        titulo = self.fonte_titulo.render("Guia", True, "white")
-        tela.blit(titulo, titulo.get_rect(center=(largura // 2, 70)))
+        titulo = self.fonte_titulo.render("Guia do Jogo", True, (240, 245, 255))
+        tela.blit(titulo, titulo.get_rect(center=(largura // 2, 68)))
+
+        caixa = pg.Rect(self.margem - 28, self.topo - 16, largura - 2 * self.margem + 56, self.base - self.topo + 24)
+        pg.draw.rect(tela, (20, 26, 36), caixa, border_radius=14)
+        pg.draw.rect(tela, (75, 95, 125), caixa, 2, border_radius=14)
 
         area = pg.Rect(0, self.topo, largura, self.base - self.topo)
         tela.set_clip(area)
@@ -120,8 +124,16 @@ class Guia_jogo:
             tela.blit(surf, (x, self.topo + y - self.scroll))
         tela.set_clip(None)
 
+        if self.scroll_max > 0:
+            altura_area = self.base - self.topo
+            barra_total = pg.Rect(caixa.right - 14, self.topo, 6, altura_area)
+            pg.draw.rect(tela, (40, 50, 68), barra_total, border_radius=3)
+            alt_thumb = max(36, int(altura_area * (altura_area / max(1, self.altura_conteudo))))
+            y_thumb = self.topo + int((altura_area - alt_thumb) * (self.scroll / self.scroll_max))
+            pg.draw.rect(tela, (0, 200, 255), (barra_total.x, y_thumb, 6, alt_thumb), border_radius=3)
+
         dica = "ESC / Backspace: voltar"
         if self.scroll_max > 0:
-            dica += "   |   Setas ou roda do mouse: rolar"
-        surf = self.fonte_dica.render(dica, True, "gray")
+            dica += "   •   W/S, Setas ou roda do mouse: rolar"
+        surf = self.fonte_dica.render(dica, True, (145, 160, 180))
         tela.blit(surf, surf.get_rect(center=(largura // 2, altura - 25)))

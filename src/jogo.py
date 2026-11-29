@@ -58,6 +58,7 @@ class Game:
         self.estado = "menu"  # Pode ser "menu", "guia", "jogando" ou "game_over"
         self.tela_inicial = Tela_inicial(self)
         self.fonte_hud = pg.font.SysFont('arial', 24, bold=True)
+        self.fonte_hud_menor = pg.font.SysFont('arial', 19, bold=True)
         self.fonte_hud_destaque = pg.font.SysFont('arial', 32, bold=True)
         self.fonte_gameover = pg.font.SysFont('arial', 72, bold=True)
         self.rodada = 1
@@ -79,6 +80,7 @@ class Game:
         self.tela_ranking = Tela_Ranking(self)
         self.boss = None
         self.tempo_cumprimento_boss = 0.0
+        self.mostrar_minimapa = True
 
 
     def new_game(self, nome_mapa="aleatorio"):
@@ -421,8 +423,17 @@ class Game:
         self.delta_time = self.clock.tick(FPS)
         pg.display.set_caption(titulo_janela)
 
-    def _desenhar_caixa_hud(self, superficies, pos_x, pos_y, espacamento=8, alinhar_direita=False):
-        """Desenha um bloco semitransparente para manter os textos da HUD legíveis.
+    def _desenhar_caixa_hud(
+        self,
+        superficies,
+        pos_x,
+        pos_y,
+        espacamento=8,
+        alinhar_direita=False,
+        cor_borda=(75, 95, 125),
+        largura_fixa=None,
+    ):
+        """Desenha um cartão arredondado e semitransparente para os textos da HUD.
 
         Parâmetros:
             superficies (list[pygame.Surface]): Textos já renderizados que compõem o bloco.
@@ -430,27 +441,102 @@ class Game:
             pos_y (int): Coordenada Y do topo do bloco.
             espacamento (int, opcional): Espaço vertical em pixels entre linhas (padrão: 8).
             alinhar_direita (bool, opcional): Se True, usa `pos_x` como borda direita.
+            cor_borda (tuple | str, opcional): Cor da borda do cartão (padrão: azul-acinzentado).
+            largura_fixa (int | None, opcional): Largura mínima/fixa opcional do cartão.
+
+        Retorno:
+            pygame.Rect: Retângulo desenhado na tela.
         """
-        padding_x, padding_y = 14, 10
-        largura_bloco = max(s.get_width() for s in superficies) + 2 * padding_x
+        padding_x, padding_y = 16, 11
+        largura_conteudo = max(s.get_width() for s in superficies) + 2 * padding_x
+        largura_bloco = max(largura_conteudo, largura_fixa or 0)
         altura_bloco = (
             sum(s.get_height() for s in superficies)
             + espacamento * max(0, len(superficies) - 1)
             + 2 * padding_y
         )
         x_caixa = pos_x - largura_bloco if alinhar_direita else pos_x
+        rect = pg.Rect(x_caixa, pos_y, largura_bloco, altura_bloco)
 
         fundo = pg.Surface((largura_bloco, altura_bloco), pg.SRCALPHA)
-        fundo.fill((0, 0, 0, 175))
-        self.screen.blit(fundo, (x_caixa, pos_y))
+        pg.draw.rect(fundo, (14, 18, 28, 205), fundo.get_rect(), border_radius=10)
+        self.screen.blit(fundo, rect.topleft)
+        pg.draw.rect(self.screen, cor_borda, rect, 2, border_radius=10)
 
         cursor_y = pos_y + padding_y
         for surf in superficies:
             self.screen.blit(surf, (x_caixa + padding_x, cursor_y))
             cursor_y += surf.get_height() + espacamento
+        return rect
+
+    def desenhar_minimapa(self):
+        """Desenha o minimapa 2D do cenário no canto superior direito da tela.
+
+        Mostra apenas paredes (ocultando onde estão as tarefas), a posição/direção
+        do jogador e o chefe quando ativo.
+
+        Parâmetros:
+            Nenhum (lê `self.map`, `self.player` e `self.boss`).
+        """
+        grade = self.map.mini_map
+        if not grade or not grade[0]:
+            return
+
+        cel = TAMANHO_CELULA_MINIMAPA
+        padding = 12
+        cabecalho_alt = 24
+        largura_mapa = len(grade[0]) * cel
+        altura_mapa = len(grade) * cel
+        largura_caixa = largura_mapa + 2 * padding
+        altura_caixa = altura_mapa + 2 * padding + cabecalho_alt
+
+        # Posiciona no canto superior direito, logo abaixo do cartão de cronômetro
+        x_caixa = WIDTH - 20 - largura_caixa
+        y_caixa = 104
+        rect = pg.Rect(x_caixa, y_caixa, largura_caixa, altura_caixa)
+
+        fundo = pg.Surface((largura_caixa, altura_caixa), pg.SRCALPHA)
+        pg.draw.rect(fundo, (14, 18, 28, 205), fundo.get_rect(), border_radius=10)
+        self.screen.blit(fundo, rect.topleft)
+        pg.draw.rect(self.screen, (75, 95, 125), rect, 2, border_radius=10)
+
+        titulo_mapa = self.fonte_hud_menor.render("MAPA", True, (180, 200, 225))
+        dica_tab = self.fonte_hud_menor.render("TAB", True, (125, 140, 165))
+        self.screen.blit(titulo_mapa, (x_caixa + padding, y_caixa + 7))
+        self.screen.blit(dica_tab, (rect.right - padding - dica_tab.get_width(), y_caixa + 7))
+
+        origem_x = x_caixa + padding
+        origem_y = y_caixa + padding + cabecalho_alt
+
+        # Chão interno sutil para destacar os corredores das paredes
+        pg.draw.rect(self.screen, (26, 31, 40), (origem_x, origem_y, largura_mapa, altura_mapa))
+
+        # Desenha paredes e terminais com a mesma cor para não revelar as tarefas
+        cor_parede = (155, 145, 125)
+        for tx, ty in self.map.world_map:
+            pg.draw.rect(
+                self.screen,
+                cor_parede,
+                (origem_x + tx * cel, origem_y + ty * cel, cel - 1, cel - 1),
+            )
+
+        # Desenha o chefe em vermelho quando ativo
+        if self.boss_ativo and self.boss is not None:
+            bx = int(origem_x + self.boss["x"] * cel)
+            by = int(origem_y + self.boss["y"] * cel)
+            pg.draw.circle(self.screen, (255, 70, 70), (bx, by), max(4, cel // 3))
+            pg.draw.circle(self.screen, "white", (bx, by), max(4, cel // 3), 1)
+
+        # Desenha o jogador e a linha indicando a direção do olhar
+        px = origem_x + self.player.x * cel
+        py = origem_y + self.player.y * cel
+        dir_x = px + math.cos(self.player.angle) * (cel * 1.1)
+        dir_y = py + math.sin(self.player.angle) * (cel * 1.1)
+        pg.draw.line(self.screen, "yellow", (px, py), (dir_x, dir_y), 2)
+        pg.draw.circle(self.screen, (80, 240, 120), (int(px), int(py)), max(4, cel // 3))
 
     def desenhar_hud(self):
-        """Desenha os indicadores separados da HUD (pontos, tarefas, chances e tempo).
+        """Desenha os cartões organizados da HUD (progresso, chances, tempo, minimapa e dicas).
 
         Também reserva o espaço central superior para avisos do chefe e o centro da tela
         para o painel de pergunta quando ativo.
@@ -460,55 +546,118 @@ class Game:
         """
         resolvidas = self.map.total_tarefas - len(self.map.tarefas_pendentes)
         acertos = len(self.map.tarefas_concluidas)
-        cor_chances = "red" if self.chances <= 1 else "yellow"
-        cor_tempo = "red" if self.tempo_restante <= 10 else "white"
+        cor_chances = (255, 85, 85) if self.chances <= 1 else (90, 230, 140)
 
-        # Bloco esquerdo: rodada, pontuação, recorde, tarefas e chances separados
-        bloco_esquerdo = [
-            self.fonte_hud.render(
-                f"Rodada: {self.rodada}   |   Pontos: {self.pontos}   |   Recorde: {self.recorde}",
-                True,
-                "white",
-            ),
-            self.fonte_hud.render(
-                f"Resolvidas: {resolvidas}/{self.map.total_tarefas}   |   Acertos: {acertos}"
-                f"   |   Chances: {self.chances}/{CHANCES_INICIAIS}",
-                True,
-                cor_chances if self.chances <= 1 else "cyan",
-            ),
-        ]
-        self._desenhar_caixa_hud(bloco_esquerdo, 20, 16)
+        if self.tempo_restante <= 10:
+            cor_tempo = (255, 85, 85)
+        elif self.tempo_restante <= 18:
+            cor_tempo = (255, 185, 65)
+        else:
+            cor_tempo = (235, 245, 255)
 
-        # Bloco direito: cronômetro da rodada destacado e separado
+        # Bloco esquerdo: rodada/pontuação, progresso das tarefas e barra visual de chances
+        linha_topo = self.fonte_hud.render(
+            f"Rodada {self.rodada}   •   Pontos: {self.pontos}   •   Recorde: {self.recorde}",
+            True,
+            (240, 245, 255),
+        )
+        linha_tarefas = self.fonte_hud.render(
+            f"Tarefas: {resolvidas}/{self.map.total_tarefas}   •   Acertos: {acertos}   •   Chances:",
+            True,
+            (110, 225, 255),
+        )
+        espaco_pips = 12 + CHANCES_INICIAIS * 22
+        rect_esq = self._desenhar_caixa_hud(
+            [linha_topo, linha_tarefas],
+            20,
+            16,
+            largura_fixa=max(linha_topo.get_width(), linha_tarefas.get_width() + espaco_pips) + 32,
+        )
+        # Pips visuais de chances alinhados à direita da 2ª linha
+        pip_x = 20 + 16 + linha_tarefas.get_width() + 12
+        pip_y = rect_esq.bottom - 11 - linha_tarefas.get_height() + (linha_tarefas.get_height() - 14) // 2
+        for i in range(CHANCES_INICIAIS):
+            pip_rect = pg.Rect(pip_x + i * 22, pip_y, 16, 14)
+            if i < self.chances:
+                pg.draw.rect(self.screen, cor_chances, pip_rect, border_radius=4)
+            else:
+                pg.draw.rect(self.screen, (65, 75, 95), pip_rect, 1, border_radius=4)
+
+        # Bloco direito: cronômetro da rodada com barra de progresso
         tempo_surf = self.fonte_hud_destaque.render(
             f"Tempo: {self.tempo_restante:04.1f}s",
             True,
             cor_tempo,
         )
-        self._desenhar_caixa_hud([tempo_surf], WIDTH - 20, 16, alinhar_direita=True)
+        rect_tempo = self._desenhar_caixa_hud(
+            [tempo_surf],
+            WIDTH - 20,
+            16,
+            alinhar_direita=True,
+            cor_borda=cor_tempo if self.tempo_restante <= 10 else (75, 95, 125),
+            largura_fixa=280,
+        )
+        # Barra fina de tempo dentro do rodapé do cartão do cronômetro
+        proporcao = max(0.0, min(1.0, self.tempo_restante / max(1.0, self.tempo_limite_rodada)))
+        barra_fundo = pg.Rect(rect_tempo.x + 16, rect_tempo.bottom - 9, rect_tempo.width - 32, 4)
+        pg.draw.rect(self.screen, (45, 55, 72), barra_fundo, border_radius=2)
+        if proporcao > 0:
+            barra_cheia = pg.Rect(
+                barra_fundo.x,
+                barra_fundo.y,
+                max(2, int(barra_fundo.width * proporcao)),
+                barra_fundo.height,
+            )
+            pg.draw.rect(self.screen, cor_tempo, barra_cheia, border_radius=2)
+
+        # Rodapé esquerdo: controles de áudio
         status_audio = ("indisponível" if not self.audio.disponivel else
                         "mudo" if self.audio.mudo else f"{round(self.audio.volume * 100)}%")
-        dica_audio = self.fonte_hud.render(f"Áudio: {status_audio} | F10: mudo | - / +: volume", True, "gray")
-        self._desenhar_caixa_hud([dica_audio], 20, HEIGHT - 58)
+        dica_audio = self.fonte_hud_menor.render(
+            f"Áudio: {status_audio}  •  F10: mudo  •  -/+: volume",
+            True,
+            (185, 195, 210),
+        )
+        self._desenhar_caixa_hud([dica_audio], 20, HEIGHT - 54, cor_borda=(55, 70, 95))
 
-        # Espaço previsto para avisos do chefe (abaixo da barra superior) e painel de pergunta
+        # Rodapé direito: atalhos rápidos de ação
+        dica_acoes = self.fonte_hud_menor.render(
+            "Mouse1 / E: tarefa  •  F: chefe  •  TAB: mapa",
+            True,
+            (185, 195, 210),
+        )
+        self._desenhar_caixa_hud(
+            [dica_acoes],
+            WIDTH - 20,
+            HEIGHT - 54,
+            alinhar_direita=True,
+            cor_borda=(55, 70, 95),
+        )
+
+        # Avisos centrais (chefe e feedback de tarefa) abaixo da barra superior
         if self.aviso_chefe:
-            aviso_surf = self.fonte_hud_destaque.render(self.aviso_chefe, True, "orange")
-            caixa_aviso = pg.Surface(
-                (aviso_surf.get_width() + 28, aviso_surf.get_height() + 16),
-                pg.SRCALPHA,
+            aviso_surf = self.fonte_hud_destaque.render(self.aviso_chefe, True, (255, 180, 60))
+            self._desenhar_caixa_hud(
+                [aviso_surf],
+                HALF_WIDTH - (aviso_surf.get_width() + 32) // 2,
+                112,
+                cor_borda=(255, 160, 45),
             )
-            caixa_aviso.fill((0, 0, 0, 190))
-            rect_aviso = caixa_aviso.get_rect(midtop=(HALF_WIDTH, 115))
-            self.screen.blit(caixa_aviso, rect_aviso)
-            self.screen.blit(aviso_surf, aviso_surf.get_rect(center=rect_aviso.center))
 
         if self.feedback_tarefa:
             surf = self.fonte_hud_destaque.render(
                 self.feedback_tarefa, True, self.cor_feedback_tarefa
             )
-            pos_y = 175 if self.aviso_chefe else 115
-            self._desenhar_caixa_hud([surf], HALF_WIDTH - surf.get_width() // 2 - 14, pos_y)
+            pos_y = 182 if self.aviso_chefe else 112
+            self._desenhar_caixa_hud(
+                [surf],
+                HALF_WIDTH - (surf.get_width() + 32) // 2,
+                pos_y,
+                cor_borda=self.cor_feedback_tarefa,
+            )
+
+        if self.mostrar_minimapa:
+            self.desenhar_minimapa()
 
         if self.em_tarefa:
             self.desenhar_painel_pergunta()
@@ -586,26 +735,32 @@ class Game:
         self.screen.blit(comandos, (rect.x + 32, rect.bottom - 42))
 
     def desenhar_game_over(self):
-        """Desenha a tela de fim de jogo com pontuação final e opção de voltar ao menu.
+        """Desenha a tela de fim de jogo com cartão central, resumo e instrução de retorno.
 
         Parâmetros:
             Nenhum (usa `self.screen`).
         """
-        self.screen.fill("black")
-        titulo = self.fonte_gameover.render("GAME OVER", True, "red")
+        self.screen.fill((12, 16, 24))
+        cartao = pg.Rect(0, 0, 820, 340)
+        cartao.center = (HALF_WIDTH, HALF_HEIGHT)
+        pg.draw.rect(self.screen, (20, 24, 34), cartao, border_radius=14)
+        pg.draw.rect(self.screen, (210, 65, 65), cartao, 2, border_radius=14)
+
+        titulo = self.fonte_gameover.render("GAME OVER", True, (240, 75, 75))
         resumo = self.fonte_hud_destaque.render(
-            f"Rodada alcançada: {self.rodada} | Pontos: {self.pontos} | Recorde: {self.recorde}",
+            f"Rodada: {self.rodada}   •   Pontos: {self.pontos}   •   Recorde: {self.recorde}",
             True,
-            "white",
+            (240, 245, 255),
         )
         instrucao = self.fonte_hud.render(
             "Pressione ENTER ou ESPAÇO para voltar ao menu",
             True,
-            "gray",
+            (165, 178, 198),
         )
-        self.screen.blit(titulo, titulo.get_rect(center=(HALF_WIDTH, HALF_HEIGHT - 90)))
-        self.screen.blit(resumo, resumo.get_rect(center=(HALF_WIDTH, HALF_HEIGHT)))
-        self.screen.blit(instrucao, instrucao.get_rect(center=(HALF_WIDTH, HALF_HEIGHT + 70)))
+        self.screen.blit(titulo, titulo.get_rect(center=(HALF_WIDTH, cartao.top + 85)))
+        pg.draw.line(self.screen, (55, 68, 90), (cartao.left + 80, cartao.top + 148), (cartao.right - 80, cartao.top + 148), 1)
+        self.screen.blit(resumo, resumo.get_rect(center=(HALF_WIDTH, cartao.top + 205)))
+        self.screen.blit(instrucao, instrucao.get_rect(center=(HALF_WIDTH, cartao.bottom - 52)))
 
     def draw(self):
         """Desenha a tela atual (menu, guia ou visão 3D) e atualiza o display.
@@ -664,6 +819,9 @@ class Game:
                         and event.key in (pg.K_RETURN, pg.K_SPACE)):
                     self.estado = "menu"
             elif self.estado == 'jogando':
+                if event.type == pg.KEYDOWN and event.key == pg.K_TAB:
+                    self.mostrar_minimapa = not self.mostrar_minimapa
+                    continue
                 if (event.type == pg.KEYDOWN and event.key == TECLA_CUMPRIMENTO_BOSS
                         and self.cumprimentar_boss()):
                     continue  # O evento de cumprimento já foi consumido.

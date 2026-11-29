@@ -20,7 +20,9 @@ class Tela_inicial:
         """
         self.game = game
         self.fonte_titulo = pg.font.SysFont('arial', 72, bold=True)
-        self.fonte_opcao = pg.font.SysFont('arial', 40)
+        self.fonte_subtitulo = pg.font.SysFont('arial', 26)
+        self.fonte_opcao = pg.font.SysFont('arial', 34, bold=True)
+        self.fonte_dica = pg.font.SysFont('arial', 21)
         self.opcoes = ["Nome", "Jogar", "Guia", "Consultar rankings", "Sair do jogo"]
         self.selecionada = 0
         self.nome = ""
@@ -105,30 +107,61 @@ class Tela_inicial:
         return "Nome: (Enter para digitar)"
 
     def draw(self):
-        """Desenha o título do jogo, a lista de opções e o aviso na tela.
+        """Desenha o título do jogo, botões estilizados e o aviso na tela.
 
         Parâmetros:
             Nenhum (desenha diretamente em `self.game.screen`).
         """
         tela = self.game.screen
         largura, altura = tela.get_size()
-        tela.fill("black")
+        tela.fill((12, 16, 24))
 
-        titulo = self.fonte_titulo.render("Try // Except", True, "white")
-        tela.blit(titulo, titulo.get_rect(center=(largura // 2, altura // 4)))
+        titulo = self.fonte_titulo.render("Try // Except", True, (240, 245, 255))
+        rect_titulo = titulo.get_rect(center=(largura // 2, 150))
+        tela.blit(titulo, rect_titulo)
+
+        subtitulo = self.fonte_subtitulo.render("Sobreviva ao expediente programando na mão", True, (0, 200, 255))
+        tela.blit(subtitulo, subtitulo.get_rect(center=(largura // 2, 212)))
+        pg.draw.line(tela, (45, 65, 95), (largura // 2 - 260, 248), (largura // 2 + 260, 248), 2)
+
+        inicio_y = 305
+        espacamento = 72
+        largura_botao, altura_botao = 520, 56
 
         for indice in range(len(self.opcoes)):
-            cor = "yellow" if indice == self.selecionada else "gray"
-            superficie = self.fonte_opcao.render(self.texto_opcao(indice), True, cor)
-            tela.blit(
-                superficie,
-                superficie.get_rect(center=(largura // 2, altura // 2 + indice * 70)),
-            )
+            selecionado = indice == self.selecionada
+            rect_botao = pg.Rect(0, 0, largura_botao, altura_botao)
+            rect_botao.center = (largura // 2, inicio_y + indice * espacamento)
 
-        # Aviso (ex.: "Digite um nome para jogar") abaixo da última opção
+            if selecionado:
+                cor_fundo = (24, 42, 66)
+                cor_borda = (255, 215, 70) if not self.digitando else (0, 210, 255)
+                cor_texto = (255, 225, 90)
+            else:
+                cor_fundo = (20, 26, 36)
+                cor_borda = (55, 68, 90)
+                cor_texto = (185, 195, 210)
+
+            pg.draw.rect(tela, cor_fundo, rect_botao, border_radius=10)
+            pg.draw.rect(tela, cor_borda, rect_botao, 2, border_radius=10)
+
+            texto = self.texto_opcao(indice)
+            if self.digitando and self.opcoes[indice] == "Nome":
+                texto += "|"
+            superficie = self.fonte_opcao.render(texto, True, cor_texto)
+            tela.blit(superficie, superficie.get_rect(center=rect_botao.center))
+
+        # Aviso (ex.: "Digite um nome para jogar") abaixo do último botão
         if self.aviso:
-            y_aviso = altura // 2 + len(self.opcoes) * 70
-            aviso_surf = self.fonte_opcao.render(self.aviso, True, "red")
+            y_aviso = inicio_y + len(self.opcoes) * espacamento + 16
+            aviso_surf = self.fonte_subtitulo.render(self.aviso, True, (255, 95, 95))
             tela.blit(aviso_surf, aviso_surf.get_rect(center=(largura // 2, y_aviso)))
+
+        rodape = self.fonte_dica.render(
+            "W/S ou Setas: navegar   •   Enter / Espaço: confirmar   •   ESC: sair",
+            True,
+            (130, 145, 165),
+        )
+        tela.blit(rodape, rodape.get_rect(center=(largura // 2, altura - 36)))
 
    
