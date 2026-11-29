@@ -1,6 +1,4 @@
 """Aceite da abertura: escritos antes de src/introducao.py."""
-import copy
-from pathlib import Path
 
 import pygame as pg
 import pytest

@@ -8,6 +8,7 @@ transição suave para a trilha atual quando começa a gameplay.
 
 ```mermaid
 stateDiagram-v2
+    direction TB
     Menu --> Acordar: Jogar com nome
     Acordar --> Email: tempo ou avançar
     Email --> Escritorio: tempo ou avançar
@@ -68,3 +69,65 @@ Três falhas ainda esperam chefe em 30 s, mas a main passou a usar 20 s.
 Uma exige exatamente 5 perguntas, mas a equipe ampliou o banco para 19.
 Os testes serão alinhados a esses contratos atuais, mantendo as verificações
 de limite, unicidade e preservação do estado.
+
+## Storyboard implementado
+
+### Cena 1 - despertar
+
+![Despertar e controles de avanço e skip](abertura/cena_01.jpg)
+
+### Cena 2 - o e-mail da diretoria
+
+![E-mail proibindo o uso de IA, com texto desenhado pelo jogo](abertura/cena_02.jpg)
+
+### Cena 3 - chegada ao escritório
+
+![Objetivos e chefe antes da gameplay](abertura/cena_03.jpg)
+
+## Resultado da validação
+
+- **219 testes aprovados**, sem falhas ou exclusões: 186 casos anteriores
+  alinhados à main e 33 casos de abertura/áudio.
+- Antes da implementação, os novos cenários de abertura produziram
+  **22 falhas e 1 aprovação**; os oito cenários de áudio falharam como esperado
+  antes das novas APIs. Esses casos passaram após implementar os contratos.
+- CA01-CA12 foram exercitados por testes, dados isolados e inspeção das cenas.
+- Desenho conferido em 1600×900 e 960×540. A janela do jogo mantém 1600×900;
+  a segunda resolução valida a adaptação do renderizador.
+- Primeiro quadro de gameplay: rodada 1, 5 chances, 0 pontos, 45 s e espera
+  do chefe em 0 s, com a trilha atual selecionada.
+- Prévia de 28,6 s renderizada pelo Game: abertura de 26 s, transição de 0,6 s
+  e 2 s de gameplay. O áudio da prévia foi muxado com os mesmos fades,
+  não gravado de uma saída física de som.
+- O hash do MP3 foi comparado ao anexo: os bytes são idênticos.
+- Recursos são carregados fora do desenho; não há sleep nem outro loop
+  de eventos. Um único stream de música realiza a troca.
+
+Ambiente: Python 3.12.14, Pygame 2.6.1, pytest 9.2.0, Linux com drivers SDL
+dummy e persistência isolada em diretórios temporários. A audição e o uso
+físico de teclado/mouse precisam ser conferidos no computador da entrega.
+
+### Execução e responsabilidade dos módulos
+
+| Módulo | Responsabilidade |
+| --- | --- |
+| src/introducao.py | Dados imutáveis das cenas e avanço por tempo/comando |
+| src/renderizador_introducao.py | Imagens em cache, e-mail, legendas, progresso e botões |
+| src/audio.py | Stream único, MP3, troca de trilha, fades e preservação de volume |
+| src/jogo.py | Estados, eventos, transição e início íntegro da partida |
+| src/tela_inicial.py | Jogar encaminha para a introdução depois de validar o nome |
+
+Para testar: `python -m pytest -q`. Para jogar: `python main.py`.
+A API `Game.iniciar_jogo` conserva o início direto usado nos testes; o menu
+usa `Game.iniciar_introducao`. Nova partida permite rever a história ou pular.
+
+### Checklist presencial
+
+- [ ] Conferir reprodução audível de wakeup, fade e entrada da trilha atual.
+- [ ] Testar Enter/Espaço, Avançar, ESC e Pular em cada cena.
+- [ ] Testar F10 e -/+ e confirmar que a gameplay começa com som/volume escolhidos.
+- [ ] Jogar até uma pergunta, encontro do chefe e derrota na máquina da apresentação.
+
+As trilhas, minimapa, HUD e banco de perguntas atualizados pela equipe foram
+preservados. O intervalo do chefe continua em 20 s; a configuração é
+compartilhada com guia e testes para evitar expectativas antigas de 30 s.
