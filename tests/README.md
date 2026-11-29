@@ -1,12 +1,12 @@
 # Testes
 
 Na raiz, com as dependências instaladas: `python -m pytest -q`.
-Resultado em 29/11/2026: **219 aprovados**, sem exclusões.
+Resultado em 29/11/2026: **232 aprovados**, sem exclusões.
 
 | Arquivo | Cobertura |
 | --- | --- |
 | test_logica.py | Pontos, chances, nomes, recorde e ranking existentes |
-| test_introducao.py | História, tempo, avanço, skip, reinício, eventos e limites de desenho |
+| test_introducao.py | História, leitura manual, clique por trecho, espera sem prazo, skip, reinício e desenho |
 | test_audio_abertura.py | MP3 real, troca de faixa, fades, falhas, volume e mudo |
 | test_tarefas.py | Banco de perguntas e comparação das respostas |
 | test_missoes.py | Digitação, cancelamento, respostas, rodadas e derrota |
@@ -23,3 +23,6 @@ Critérios, diagnóstico inicial e etapas: `docs/aceite_quinta_sexta.md`.
 Aceite da abertura: `docs/ABERTURA_REQUISITOS.md`. A main inicial desta etapa
 tinha 182 aprovações e quatro expectativas antigas; testes passaram a usar
 o intervalo atual de 20 s e aceitar o banco expandido com 19 questões.
+
+Leitura manual: `docs/LEITURA_MANUAL.md`. Esperas de dez minutos simulados
+não adiantam textos; a barra de progresso acompanha apenas os comandos.

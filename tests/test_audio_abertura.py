@@ -52,7 +52,7 @@ class Mixer:
         return Efeito()
 
 
-def test_mp3_uma_vez_e_fade_antes_do_loop():
+def test_mp3_em_loop_sem_reiniciar_e_fade_antes_da_gameplay():
     from src.audio import AudioManager
     mixer = Mixer()
     audio = AudioManager(mixer)
@@ -63,7 +63,7 @@ def test_mp3_uma_vez_e_fade_antes_do_loop():
     assert [c for c in calls if c[0] == "load"] == [
         ("load", "escritorio_loop.wav"), ("load", "wakeup.mp3"), ("load", "escritorio_loop.wav")]
     assert calls.index(("fadeout", 600)) < calls.index(("play", -1, {"fade_ms": 600}))
-    assert ("play", 0, {}) in calls
+    assert ("play", -1, {}) in calls
     antes = list(calls)
     audio.iniciar_trilha()
     assert mixer.music.calls == antes

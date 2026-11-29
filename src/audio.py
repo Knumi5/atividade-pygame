@@ -68,11 +68,11 @@ class AudioManager:
             return False
 
     def iniciar_introducao(self):
-        """Toca wakeup uma vez por abertura; falhar aqui não desativa a trilha."""
+        """Mantém wakeup em loop durante a leitura; falhar não desativa a trilha."""
         self._transicao_pendente = False
         if not self.disponivel or not self._carregar_musica(CAMINHO_ABERTURA):
             return False
-        return self._tocar_musica(0)
+        return self._tocar_musica(-1)
 
     def preparar_transicao(self, duracao_ms):
         """Agenda o fade-out; o relógio do Game cuida da espera sem bloquear."""

@@ -8,6 +8,7 @@ else:
 
 
 class RenderizadorIntroducao:
+    DURACAO_MOVIMENTO_FUNDO = 7.0  # Apenas animação; não limita a leitura.
     COR_TEXTO = (238, 242, 242)
     COR_SUAVE = (174, 193, 199)
     COR_DESTAQUE = (244, 190, 104)
@@ -98,12 +99,13 @@ class RenderizadorIntroducao:
         pg.draw.line(self.screen, (61, 79, 88), self._rect(325, 318, 1, 1).topleft,
                      self._rect(1275, 318, 1, 1).topleft, self._px(1))
         y = 341
-        for i, texto in enumerate(cena.textos):
+        for i, texto in enumerate(cena.mensagem):
             y = self._paragrafo(texto, 325, y, 950, "email",
                                 self.COR_DESTAQUE if i == 0 else self.COR_TEXTO) + 10
 
-    def _botoes(self):
-        for rect, label, destaque in ((self.botao_avancar, "Avançar  >", False),
+    def _botoes(self, ultimo_trecho):
+        continuar = "Começar a jogar" if ultimo_trecho else "Continuar  >"
+        for rect, label, destaque in ((self.botao_avancar, continuar, False),
                                       (self.botao_pular, "Pular introdução", True)):
             hover = rect.collidepoint(pg.mouse.get_pos())
             pg.draw.rect(self.screen, (54, 66, 78) if hover else (17, 30, 43), rect,
@@ -118,7 +120,7 @@ class RenderizadorIntroducao:
     def draw(self, intro, nome="", status_audio="25%", transicao=0.0):
         self.areas_texto = []
         cena = intro.cena
-        fracao = min(1.0, intro.tempo_cena / cena.duracao)
+        fracao = min(1.0, intro.tempo_cena / self.DURACAO_MOVIMENTO_FUNDO)
         self.screen.blit(self.fundos[cena.imagem], (-self._px(24 * fracao), -self._px(10 * fracao)))
         self.screen.blit(self.sombra, (0, 0))
         # Escurecimento inicial suave da imagem; legendas e comandos são imediatos.
@@ -129,20 +131,16 @@ class RenderizadorIntroducao:
         self._painel(self._rect(36, 30, 1528, 66), (5, 14, 23, 215))
         self._texto("TRY // EXCEPT", 58, 49, "marca")
         indice = min(intro.indice + 1, len(intro.cenas))
-        self._texto(f"PRÓLOGO   /   {indice:02d} DE {len(intro.cenas):02d}", 1265, 51, "pequena", self.COR_SUAVE)
+        self._texto(f"CENA {indice:02d}/{len(intro.cenas):02d}   |   TEXTO {intro.indice_texto + 1:02d}/{len(cena.textos):02d}",
+                    1110, 51, "pequena", self.COR_SUAVE)
         if cena.id == "email":
             self._email(cena, nome)
         self._painel(self._rect(48, 622, 1504, 166))
         self._texto(cena.titulo, 76, 640, "titulo", self.COR_DESTAQUE)
-        textos = (("Você leu duas vezes. Não havia nenhum erro na mensagem.",
-                   "Hoje, nenhum prompt vai fazer o trabalho por você.")
-                  if cena.id == "email" else cena.textos)
-        y = 701
-        for texto in textos:
-            y = self._paragrafo(texto, 76, y, 1448) + 5
-        self._texto("ENTER / ESPAÇO: avançar   ESC: pular", 48, 819, "pequena", self.COR_SUAVE)
+        self._paragrafo(intro.texto_atual, 76, 701, 1448)
+        self._texto("CLIQUE ou ENTER / ESPAÇO: continuar   ESC: pular", 48, 819, "pequena", self.COR_SUAVE)
         self._texto(f"F10: som ({status_audio})   - / +: volume", 48, 849, "pequena", self.COR_SUAVE)
-        self._botoes()
+        self._botoes(intro.ultimo_trecho)
         barra = self._rect(48, 885, 1504, 3)
         pg.draw.rect(self.screen, (43, 61, 72), barra)
         pg.draw.rect(self.screen, self.COR_DESTAQUE,

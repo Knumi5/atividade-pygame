@@ -280,7 +280,7 @@ class Game:
             if self.renderizador_introducao.botao_pular.collidepoint(evento.pos):
                 self.pular_introducao()
                 return
-            avancar = self.renderizador_introducao.botao_avancar.collidepoint(evento.pos)
+            avancar = self.screen.get_rect().collidepoint(evento.pos)
         if avancar:
             self.introducao.avancar()
             if self.introducao.finalizada:
