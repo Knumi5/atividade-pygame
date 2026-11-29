@@ -73,3 +73,9 @@ HALF_TEXTURE_SIZE = TEXTURE_SIZE // 2
 
 # Escala do minimapa exibido no canto inferior direito
 TAMANHO_CELULA_MINIMAPA = 16
+
+# Abertura narrativa e transição de áudio (milissegundos).
+PASTA_ABERTURA = BASE_DIR / "assets" / "imagens" / "abertura"
+CAMINHO_ABERTURA = BASE_DIR / "assets" / "sons" / "wakeup.mp3"
+DURACAO_TRANSICAO_ABERTURA_MS = 600
+DURACAO_FADE_GAMEPLAY_MS = 600
