@@ -10,7 +10,7 @@ class Guia_jogo:
 
     CONTEUDO = [
         ("titulo", "Objetivo:"),
-        ("texto", "A história começa quando a empresa proíbe o uso de IA. Use Enter/Espaço ou Avançar para passar as cenas; ESC ou Pular introdução inicia o jogo após a transição."),
+        ("texto", "A história começa quando a empresa proíbe o uso de IA. Leia no seu ritmo: cada clique esquerdo ou Enter/Espaço passa um trecho, sem prazo. ESC ou Pular introdução inicia o jogo após a transição."),
         ("comando", "W", "andar para frente"),
         ("comando", "S", "andar para trás"),
         ("comando", "D", "andar para a direita"),

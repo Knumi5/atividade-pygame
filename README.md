@@ -26,8 +26,10 @@ python main.py
 
 No menu, use as setas ou W/S e Enter. Preencha o nome antes de escolher Jogar.
 Jogar abre o prólogo ilustrado: despertar, e-mail proibindo IA e chegada ao
-escritório. Ele dura 26 s e pode ser avançado ou pulado em qualquer cena.
-O MP3 `wakeup.mp3` toca na abertura; na saída há 600 ms de fade-out e a
+escritório. Cada trecho espera pelo leitor, sem prazo. Clique na imagem, no e-mail ou
+na caixa de texto, ou use Enter/Espaço, para continuar. ESC e Pular introdução
+pulam a sequência completa. No último trecho, escolha Começar a jogar.
+O MP3 `wakeup.mp3` toca em loop enquanto você lê; na saída há 600 ms de fade-out e a
 trilha atual do escritório começa com fade-in antes de ativar a gameplay.
 A janela tem 1600 × 900 pixels. Se não houver dispositivo de áudio, o jogo
 continua e a HUD informa que o som está indisponível.
@@ -58,7 +60,7 @@ integração e precisa ser considerado pela equipe ao avaliar a classificação.
 
 | Contexto | Comando | Ação |
 | --- | --- | --- |
-| Introdução | Enter / Espaço / Avançar | Próxima cena |
+| Introdução | Clique esquerdo / Enter / Espaço / Continuar | Próximo trecho, no seu ritmo |
 | Introdução | ESC / Pular introdução | Ir para a gameplay após transição curta |
 | Introdução, transição e exploração | - / + | Ajustar volume em 5 pontos percentuais |
 | Exploração | W / A / S / D | Mover |
@@ -81,7 +83,7 @@ python -m pytest -q
 ```
 
 A suíte usa vídeo/áudio SDL dummy e arquivos temporários para não alterar os
-recordes reais. Resultado da integração da abertura em 29/11/2026: **219 testes aprovados**.
+recordes reais. Resultado da integração da abertura em 29/11/2026: **232 testes aprovados**.
 O carregamento de sons é exercitado, mas a audição e os controles físicos devem
 ser conferidos no computador da apresentação.
 

@@ -23,3 +23,12 @@ visual. O botão do último trecho indica Começar a jogar.
 Roteiro, artes, história e fade de saída de 600 ms permanecem. Os tempos do
 storyboard/vídeo anteriores descrevem a versão automática, substituída por
 esta leitura manual.
+
+## Resultado
+
+- Antes de alterar a implementação: 23 falhas e 23 aprovações nos 46 cenários
+  dirigidos de abertura/áudio.
+- Depois: **232 testes aprovados** na suíte completa, sem exclusões.
+- Esperas de 600 s simuladas em textos e nas três cenas não mudam a leitura.
+- Capturas atualizadas e revisadas em `docs/abertura/`. O renderizador continua
+  verificado em 1600×900 e 960×540.
