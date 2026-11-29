@@ -1,4 +1,4 @@
-"""Roteiro e relógio da abertura, independentes do desenho e do áudio."""
+"""Roteiro de leitura manual; o relógio serve apenas à animação do fundo."""
 from dataclasses import dataclass
 import math
 
@@ -8,8 +8,8 @@ class Cena:
     id: str
     titulo: str
     textos: tuple[str, ...]
-    duracao: float
     imagem: str
+    mensagem: tuple[str, ...] = ()
 
 
 CENAS = (
@@ -17,36 +17,39 @@ CENAS = (
         "acordar", "Mais um dia. O mesmo atalho?",
         ("Até ontem, você só trabalhava com inteligência artificial.",
          "Acordar. Pedir à IA. Copiar a resposta. Repetir."),
-        7.0, "acordar.jpg",
+        "acordar.jpg",
     ),
     Cena(
         "email", "Uma mensagem muda tudo.",
+        ("Você leu duas vezes. Não havia nenhum erro na mensagem.",
+         "Hoje, nenhum prompt vai fazer o trabalho por você."),
+        "acordar.jpg",
         ("A partir de hoje, o uso de IA está proibido.",
          "A empresa cancelou as assinaturas de inteligência artificial.",
          "Todas as tarefas deverão ser programadas manualmente.",
          "O chefe passará pelo escritório para acompanhar seu trabalho."),
-        12.0, "acordar.jpg",
     ),
     Cena(
         "escritorio", "Agora, o código é seu.",
         ("Encontre os terminais e resolva as tarefas antes do tempo acabar.",
          "Quando o chefe chegar, aproxime-se e pressione F para cumprimentá-lo."),
-        7.0, "escritorio.jpg",
+        "escritorio.jpg",
     ),
 )
 
 
 class Introducao:
-    """Avança por duração ou comando, conservando sobras entre cenas."""
+    """Avança um trecho por comando; esperar nunca muda a leitura."""
 
     def __init__(self, cenas=CENAS):
         self.cenas = tuple(cenas)
-        if not self.cenas or any(c.duracao <= 0 for c in self.cenas):
-            raise ValueError("A introdução exige cenas com duração positiva.")
+        if not self.cenas or any(not c.textos for c in self.cenas):
+            raise ValueError("A introdução exige cenas com trechos de leitura.")
         self.indice = 0
+        self.indice_texto = 0
         self.tempo_cena = 0.0
         self._finalizada = False
-        self._duracao_total = sum(c.duracao for c in self.cenas)
+        self._total_trechos = sum(len(c.textos) for c in self.cenas)
 
     @property
     def finalizada(self):
@@ -60,27 +63,33 @@ class Introducao:
     def progresso(self):
         if self.finalizada:
             return 1.0
-        passado = sum(c.duracao for c in self.cenas[:self.indice])
-        return (passado + self.tempo_cena) / self._duracao_total
+        anteriores = sum(len(c.textos) for c in self.cenas[:self.indice])
+        return (anteriores + self.indice_texto) / self._total_trechos
+
+    @property
+    def texto_atual(self):
+        return self.cena.textos[self.indice_texto]
+
+    @property
+    def ultimo_trecho(self):
+        return (self.indice == len(self.cenas) - 1
+                and self.indice_texto == len(self.cena.textos) - 1)
 
     def atualizar(self, segundos):
         if self.finalizada or not math.isfinite(segundos) or segundos <= 0:
             return
         self.tempo_cena += segundos
-        while not self.finalizada and self.tempo_cena + 1e-9 >= self.cena.duracao:
-            sobra = max(0.0, self.tempo_cena - self.cena.duracao)
-            self.avancar()
-            if not self.finalizada:
-                self.tempo_cena = sobra
 
     def avancar(self):
         if not self.finalizada:
-            if self.indice + 1 < len(self.cenas):
+            if self.indice_texto + 1 < len(self.cena.textos):
+                self.indice_texto += 1
+            elif self.indice + 1 < len(self.cenas):
                 self.indice += 1
+                self.indice_texto = 0
                 self.tempo_cena = 0.0
             else:
                 self._finalizada = True
-                self.tempo_cena = min(self.tempo_cena, self.cena.duracao)
 
     def pular(self):
         # Conserva a cena e a posição visual durante o fade de saída.
